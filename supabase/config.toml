@@ -1,0 +1,7 @@
+project_id = "qvgqtaqcejeeclnbvryg"
+
+[functions.diagnose]
+verify_jwt = false
+
+[functions.repair-chat]
+verify_jwt = false
