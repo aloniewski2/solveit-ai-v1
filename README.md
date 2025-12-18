@@ -1,73 +1,219 @@
-# Welcome to your Lovable project
+# Solve Anything 🔧
 
-## Project info
+An AI-powered problem-solving app that diagnoses real-world issues from photos or text descriptions. Get step-by-step solutions, visual guides, cost estimates, safety warnings, and connect with local professionals.
 
-**URL**: https://lovable.dev/projects/8372cad0-5aa0-4dad-8c9e-6b4d4ef83e1d
+## ✨ Features
 
-## How can I edit this code?
+### Core Diagnosis Engine
+- **AI Vision Analysis** - Upload photos or describe problems in text for instant diagnosis
+- **Multi-Category Support** - Handles repairs, cooking, gardening, DIY projects, health & wellness, and learning how-tos
+- **Confidence Scoring** - Get fix probability percentages, time estimates, and difficulty ratings
+- **Smart Follow-Up Questions** - Dynamic questions when more context is needed for accurate diagnosis
 
-There are several ways of editing your application.
+### Rich Diagnosis Output
+- **Step-by-Step Instructions** - Clear, actionable repair/solution steps
+- **AI-Generated Visual Guides** - Illustrative images for each step (powered by Gemini)
+- **Cost Estimates** - DIY vs professional cost comparisons
+- **Safety Warnings** - Critical safety information when applicable
+- **Tools Required** - Complete list of necessary tools and materials
 
-**Use Lovable**
+### External Resources
+- **Real Web Content** - Crawled tutorials and guides from Reddit, YouTube, StackExchange, iFixit via Firecrawl
+- **Video Tutorials** - Curated YouTube video recommendations
+- **Device Manuals** - Automatic brand/model detection with links to official documentation
+- **Recall & Warranty Checker** - Automatic search for active recalls and warranty information
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/8372cad0-5aa0-4dad-8c9e-6b4d4ef83e1d) and start prompting.
+### Mobile-First Features
+- **Native Camera Integration** - One-tap photo capture using Capacitor
+- **Progress Tracker** - Check off completed steps with celebration confetti
+- **Find a Pro Near Me** - Location-based local professional discovery
+- **Expandable Images** - Lightbox view for detailed visual instructions
 
-Changes made via Lovable will be committed automatically to this repo.
+### AI Chatbot
+- **Context-Aware Assistant** - Follow-up questions specific to your diagnosis
+- **Floating Chat Interface** - Accessible from any diagnosis result
 
-**Use your preferred IDE**
+### Monetization
+- **Lead Generation** - Connect users with local repair professionals
+- **Shopping Lists** - Affiliate links to Amazon, Home Depot, Lowe's for tools and parts
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+## 🏗️ Architecture
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                         Frontend (React)                         │
+│  ┌──────────────┐ ┌──────────────┐ ┌──────────────┐            │
+│  │ DiagnosisForm│ │DiagnosisResult│ │RepairChatbot │            │
+│  └──────────────┘ └──────────────┘ └──────────────┘            │
+│  ┌──────────────┐ ┌──────────────┐ ┌──────────────┐            │
+│  │ProgressTracker│ │ ShoppingList │ │FindProNearMe │            │
+│  └──────────────┘ └──────────────┘ └──────────────┘            │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                    Supabase Edge Functions                       │
+│  ┌──────────────────────┐  ┌──────────────────────┐            │
+│  │     /diagnose        │  │    /repair-chat      │            │
+│  │  - Image analysis    │  │  - Context-aware AI  │            │
+│  │  - Web crawling      │  │  - Streaming SSE     │            │
+│  │  - Image generation  │  │                      │            │
+│  └──────────────────────┘  └──────────────────────┘            │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                      External Services                           │
+│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐       │
+│  │ Gemini AI │  │Firecrawl │  │ Supabase │  │OpenStreet│       │
+│  │  (Google) │  │(Web Crawl)│  │    DB    │  │   Map    │       │
+│  └──────────┘  └──────────┘  └──────────┘  └──────────┘       │
+└─────────────────────────────────────────────────────────────────┘
+```
 
-Follow these steps:
+### Tech Stack
 
-```sh
-# Step 1: Clone the repository using the project's Git URL.
+| Layer | Technology |
+|-------|------------|
+| Frontend | React 18, TypeScript, Vite |
+| Styling | Tailwind CSS, shadcn/ui |
+| State Management | TanStack Query |
+| Backend | Supabase (Lovable Cloud) |
+| AI/ML | Google Gemini 2.5 Flash |
+| Web Crawling | Firecrawl |
+| Mobile | Capacitor (iOS/Android) |
+| Maps | OpenStreetMap Nominatim |
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+- Node.js 18+ and npm
+- A Lovable account (for backend services)
+
+### Installation
+
+```bash
+# Clone the repository
 git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
 cd <YOUR_PROJECT_NAME>
 
-# Step 3: Install the necessary dependencies.
-npm i
+# Install dependencies
+npm install
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
+# Start development server
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+The app will be available at `http://localhost:5173`
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+### Environment Variables
 
-**Use GitHub Codespaces**
+The following environment variables are automatically configured by Lovable Cloud:
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+- `VITE_SUPABASE_URL` - Supabase project URL
+- `VITE_SUPABASE_PUBLISHABLE_KEY` - Supabase anon key
 
-## What technologies are used for this project?
+### Required Secrets (configured in Lovable)
 
-This project is built with:
+- `GOOGLE_GEMINI_API_KEY` - Google AI API key for Gemini
+- `FIRECRAWL_API_KEY` - Firecrawl API key for web crawling
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+## 📱 Mobile Development
 
-## How can I deploy this project?
+### Building for iOS/Android
 
-Simply open [Lovable](https://lovable.dev/projects/8372cad0-5aa0-4dad-8c9e-6b4d4ef83e1d) and click on Share -> Publish.
+```bash
+# Add platforms
+npx cap add ios
+npx cap add android
 
-## Can I connect a custom domain to my Lovable project?
+# Build the web app
+npm run build
 
-Yes, you can!
+# Sync with native platforms
+npx cap sync
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+# Run on device/emulator
+npx cap run ios
+# or
+npx cap run android
+```
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+### Requirements
+- **iOS**: macOS with Xcode installed
+- **Android**: Android Studio installed
+
+## 📁 Project Structure
+
+```
+src/
+├── components/
+│   ├── ui/              # shadcn/ui components
+│   ├── DiagnosisForm.tsx
+│   ├── DiagnosisResult.tsx
+│   ├── RepairChatbot.tsx
+│   ├── ProgressTracker.tsx
+│   ├── ShoppingList.tsx
+│   ├── FindProNearMe.tsx
+│   ├── FollowUpQuestions.tsx
+│   └── ...
+├── contexts/
+│   └── AuthContext.tsx
+├── hooks/
+│   ├── useGeolocation.ts
+│   ├── useNativeCamera.ts
+│   └── useCategoryContent.ts
+├── lib/
+│   ├── api.ts           # API functions
+│   └── utils.ts
+├── pages/
+│   ├── Index.tsx        # Main diagnosis page
+│   ├── History.tsx      # Diagnosis history
+│   └── Auth.tsx         # Authentication
+└── integrations/
+    └── supabase/        # Auto-generated Supabase client
+
+supabase/
+└── functions/
+    ├── diagnose/        # Main diagnosis edge function
+    └── repair-chat/     # AI chatbot edge function
+```
+
+## 🗄️ Database Schema
+
+### Tables
+
+
+
+
+
+- **diagnoses** - Stores diagnosis results with steps, costs, tools, and metadata
+- **leads** - Lead generation data for professional referrals
+- **profiles** - User profiles with subscription status
+
+## 🔒 Security
+
+- Row Level Security (RLS) enabled on all tables
+- User data is protected and isolated
+- API keys stored securely as Supabase secrets
+
+
+
+## 🤝 Contributing
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
+
+## 📄 License
+
+This project is proprietary software.
+
+## 🙏 Acknowledgments
+
+- [shadcn/ui](https://ui.shadcn.com) - Beautiful UI components
+- [Google Gemini](https://ai.google.dev) - AI vision and generation
+- [Firecrawl](https://firecrawl.dev) - Web crawling API
