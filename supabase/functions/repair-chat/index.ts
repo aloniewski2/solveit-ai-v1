@@ -9,7 +9,9 @@ const corsHeaders = {
  * the `data: {choices:[{delta:{content}}]}` / `[DONE]` shape the chat panel
  * parses — so the response body is passed through untouched. */
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
-const DEFAULT_MODEL = "meta-llama/llama-4-scout-17b-16e-instruct";
+/* Same model as diagnose — Groq retires ids without notice (two "production"
+ * Llama ids were already gone), so keep one known-good default, env-overridable. */
+const DEFAULT_MODEL = "qwen/qwen3.8-27b";
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -19,7 +21,7 @@ serve(async (req) => {
   try {
     const { messages, diagnosisContext } = await req.json();
     const GROQ_API_KEY = Deno.env.get("GROQ_API_KEY");
-    const MODEL = Deno.env.get("GROQ_MODEL") || DEFAULT_MODEL;
+    const MODEL = Deno.env.get("GROQ_CHAT_MODEL") || DEFAULT_MODEL;
 
     if (!GROQ_API_KEY) {
       throw new Error("GROQ_API_KEY is not configured");
@@ -69,6 +71,9 @@ GUIDELINES:
         temperature: 0.7,
         max_tokens: 2048,
         stream: true,
+        // Qwen thinks out loud by default; the visitor should only see the answer.
+        reasoning_effort: "none",
+        reasoning_format: "hidden",
       }),
     });
 

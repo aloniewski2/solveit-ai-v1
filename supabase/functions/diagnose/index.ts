@@ -19,10 +19,11 @@ const CATEGORIES = [
   "General"
 ];
 
-/* Groq speaks the OpenAI chat-completions dialect. Llama 4 Scout reads images,
- * which is what lets a photo of an error code or a wilting plant be diagnosed. */
+/* Groq speaks the OpenAI chat-completions dialect. Qwen 3.8 reads images, which
+ * is what lets a photo of an error code or a wilting plant be diagnosed. Groq
+ * retires preview models without notice, so the id is overridable by env. */
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
-const DEFAULT_MODEL = "meta-llama/llama-4-scout-17b-16e-instruct";
+const DEFAULT_MODEL = "qwen/qwen3.8-27b";
 
 const systemPrompt = `You are Solve Anything, an expert AI assistant that helps with ANY question or problem. You can help with repairs, cooking, DIY projects, learning new skills, organization, and much more.
 
@@ -383,6 +384,9 @@ serve(async (req) => {
         ],
         temperature: 0.7,
         max_tokens: 8192,
+        // Qwen thinks out loud by default; the reply must be nothing but JSON.
+        reasoning_effort: "none",
+        reasoning_format: "hidden",
       }),
     });
 

@@ -78,7 +78,7 @@ An AI-powered problem-solving app that diagnoses real-world issues from photos o
 | Styling | Tailwind CSS, shadcn/ui |
 | State Management | TanStack Query |
 | Backend | Supabase (Edge Functions + Postgres) |
-| AI/ML | Llama 4 Scout via Groq (vision + text) |
+| AI/ML | Qwen 3.8 27B via Groq (vision + text) |
 | Web Crawling | Firecrawl |
 | Mobile | Capacitor (iOS/Android) |
 | Maps | OpenStreetMap Nominatim |
@@ -116,7 +116,7 @@ The following environment variables are automatically configured by Lovable Clou
 ### Required Secrets (`supabase secrets set`)
 
 - `GROQ_API_KEY` - Groq API key (free tier at console.groq.com)
-- `GROQ_MODEL` - optional; defaults to `meta-llama/llama-4-scout-17b-16e-instruct`
+- `GROQ_MODEL` / `GROQ_CHAT_MODEL` - optional; both default to `qwen/qwen3.8-27b` (vision-capable)
 - `FIRECRAWL_API_KEY` - optional; without it the external-sources section is empty
 
 ## 📱 Mobile Development
