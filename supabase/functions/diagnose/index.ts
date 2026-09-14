@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.86.2";
+import { groqChat } from "../_shared/groq.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -18,12 +19,6 @@ const CATEGORIES = [
   "Learning & Skills",
   "General"
 ];
-
-/* Groq speaks the OpenAI chat-completions dialect. Qwen 3.8 reads images, which
- * is what lets a photo of an error code or a wilting plant be diagnosed. Groq
- * retires preview models without notice, so the id is overridable by env. */
-const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
-const DEFAULT_MODEL = "qwen/qwen3.8-27b";
 
 const systemPrompt = `You are Solve Anything, an expert AI assistant that helps with ANY question or problem. You can help with repairs, cooking, DIY projects, learning new skills, organization, and much more.
 
@@ -336,7 +331,6 @@ serve(async (req) => {
   try {
     const { image, description } = await req.json();
     const GROQ_API_KEY = Deno.env.get("GROQ_API_KEY");
-    const MODEL = Deno.env.get("GROQ_MODEL") || DEFAULT_MODEL;
     const FIRECRAWL_API_KEY = Deno.env.get("FIRECRAWL_API_KEY");
 
     if (!GROQ_API_KEY) {
@@ -370,25 +364,22 @@ serve(async (req) => {
       throw new Error("Please provide an image or description");
     }
 
-    const response = await fetch(GROQ_URL, {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${GROQ_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: MODEL,
+    // Model choice and fallback live in _shared/groq.ts: a photo needs a
+    // vision-capable model, and Groq retires ids without notice.
+    const { response, model } = await groqChat({
+      apiKey: GROQ_API_KEY,
+      preferred: Deno.env.get("GROQ_MODEL") || undefined,
+      requireVision: true,
+      body: {
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: userParts },
         ],
         temperature: 0.7,
         max_tokens: 8192,
-        // Qwen thinks out loud by default; the reply must be nothing but JSON.
-        reasoning_effort: "none",
-        reasoning_format: "hidden",
-      }),
+      },
     });
+    console.log("Answered by", model);
 
     if (!response.ok) {
       const errorText = await response.text();

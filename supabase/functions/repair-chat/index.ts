@@ -1,17 +1,14 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { groqChat } from "../_shared/groq.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-/* Groq speaks the OpenAI chat-completions dialect, and its stream is already
- * the `data: {choices:[{delta:{content}}]}` / `[DONE]` shape the chat panel
- * parses — so the response body is passed through untouched. */
-const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
-/* Same model as diagnose — Groq retires ids without notice (two "production"
- * Llama ids were already gone), so keep one known-good default, env-overridable. */
-const DEFAULT_MODEL = "qwen/qwen3.8-27b";
+/* Groq's stream is already the `data: {choices:[{delta:{content}}]}` /
+ * `[DONE]` shape the chat panel parses, so the body is passed through
+ * untouched. Model choice and fallback live in _shared/groq.ts. */
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -21,7 +18,6 @@ serve(async (req) => {
   try {
     const { messages, diagnosisContext } = await req.json();
     const GROQ_API_KEY = Deno.env.get("GROQ_API_KEY");
-    const MODEL = Deno.env.get("GROQ_CHAT_MODEL") || DEFAULT_MODEL;
 
     if (!GROQ_API_KEY) {
       throw new Error("GROQ_API_KEY is not configured");
@@ -53,14 +49,11 @@ GUIDELINES:
 
     console.log("Sending chat request with context:", diagnosisContext.title);
 
-    const response = await fetch(GROQ_URL, {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${GROQ_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: MODEL,
+    const { response, model } = await groqChat({
+      apiKey: GROQ_API_KEY,
+      preferred: Deno.env.get("GROQ_CHAT_MODEL") || Deno.env.get("GROQ_MODEL") || undefined,
+      requireVision: false,
+      body: {
         messages: [
           { role: "system", content: systemPrompt },
           ...messages.map((msg: { role: string; content: string }) => ({
@@ -71,11 +64,9 @@ GUIDELINES:
         temperature: 0.7,
         max_tokens: 2048,
         stream: true,
-        // Qwen thinks out loud by default; the visitor should only see the answer.
-        reasoning_effort: "none",
-        reasoning_format: "hidden",
-      }),
+      },
     });
+    console.log("Answered by", model);
 
     if (!response.ok) {
       if (response.status === 429) {

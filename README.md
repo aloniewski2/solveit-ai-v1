@@ -116,7 +116,7 @@ The following environment variables are automatically configured by Lovable Clou
 ### Required Secrets (`supabase secrets set`)
 
 - `GROQ_API_KEY` - Groq API key (free tier at console.groq.com)
-- `GROQ_MODEL` / `GROQ_CHAT_MODEL` - optional; both default to `qwen/qwen3.8-27b` (vision-capable)
+- `GROQ_MODEL` / `GROQ_CHAT_MODEL` - optional overrides. Without them the functions try `qwen/qwen3.8-27b`, then `qwen/qwen3.6-27b`, then whatever vision-capable model Groq lists — a retired id or a per-model rate limit falls through to the next (`supabase/functions/_shared/groq.ts`)
 - `FIRECRAWL_API_KEY` - optional; without it the external-sources section is empty
 
 ## 📱 Mobile Development
