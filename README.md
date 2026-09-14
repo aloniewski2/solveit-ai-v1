@@ -12,7 +12,6 @@ An AI-powered problem-solving app that diagnoses real-world issues from photos o
 
 ### Rich Diagnosis Output
 - **Step-by-Step Instructions** - Clear, actionable repair/solution steps
-- **AI-Generated Visual Guides** - Illustrative images for each step (powered by Gemini)
 - **Cost Estimates** - DIY vs professional cost comparisons
 - **Safety Warnings** - Critical safety information when applicable
 - **Tools Required** - Complete list of necessary tools and materials
@@ -65,7 +64,7 @@ An AI-powered problem-solving app that diagnoses real-world issues from photos o
 ┌─────────────────────────────────────────────────────────────────┐
 │                      External Services                           │
 │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐       │
-│  │ Gemini AI │  │Firecrawl │  │ Supabase │  │OpenStreet│       │
+│  │ Groq/Llama│  │Firecrawl │  │ Supabase │  │OpenStreet│       │
 │  │  (Google) │  │(Web Crawl)│  │    DB    │  │   Map    │       │
 │  └──────────┘  └──────────┘  └──────────┘  └──────────┘       │
 └─────────────────────────────────────────────────────────────────┘
@@ -78,8 +77,8 @@ An AI-powered problem-solving app that diagnoses real-world issues from photos o
 | Frontend | React 18, TypeScript, Vite |
 | Styling | Tailwind CSS, shadcn/ui |
 | State Management | TanStack Query |
-| Backend | Supabase (Lovable Cloud) |
-| AI/ML | Google Gemini 2.5 Flash |
+| Backend | Supabase (Edge Functions + Postgres) |
+| AI/ML | Llama 4 Scout via Groq (vision + text) |
 | Web Crawling | Firecrawl |
 | Mobile | Capacitor (iOS/Android) |
 | Maps | OpenStreetMap Nominatim |
@@ -114,10 +113,11 @@ The following environment variables are automatically configured by Lovable Clou
 - `VITE_SUPABASE_URL` - Supabase project URL
 - `VITE_SUPABASE_PUBLISHABLE_KEY` - Supabase anon key
 
-### Required Secrets (configured in Lovable)
+### Required Secrets (`supabase secrets set`)
 
-- `GOOGLE_GEMINI_API_KEY` - Google AI API key for Gemini
-- `FIRECRAWL_API_KEY` - Firecrawl API key for web crawling
+- `GROQ_API_KEY` - Groq API key (free tier at console.groq.com)
+- `GROQ_MODEL` - optional; defaults to `meta-llama/llama-4-scout-17b-16e-instruct`
+- `FIRECRAWL_API_KEY` - optional; without it the external-sources section is empty
 
 ## 📱 Mobile Development
 
@@ -215,5 +215,5 @@ This project is proprietary software.
 ## 🙏 Acknowledgments
 
 - [shadcn/ui](https://ui.shadcn.com) - Beautiful UI components
-- [Google Gemini](https://ai.google.dev) - AI vision and generation
+- [Groq](https://groq.com) - Llama 4 inference, vision and text
 - [Firecrawl](https://firecrawl.dev) - Web crawling API

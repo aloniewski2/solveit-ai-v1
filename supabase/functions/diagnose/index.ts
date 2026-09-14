@@ -19,81 +19,10 @@ const CATEGORIES = [
   "General"
 ];
 
-// Generate step-by-step visual guides using Google Gemini image generation
-async function generateStepImages(steps: string[], title: string, category: string, GEMINI_API_KEY: string): Promise<string[]> {
-  const stepImages: string[] = [];
-  
-  // Only generate images for first 5 steps to save time/resources
-  const stepsToProcess = steps.slice(0, 5);
-  
-  console.log(`Generating ${stepsToProcess.length} step images...`);
-  
-  for (let i = 0; i < stepsToProcess.length; i++) {
-    const step = stepsToProcess[i];
-    
-    try {
-      const prompt = `Create a clear, simple instructional diagram showing: "${step}". 
-Context: This is step ${i + 1} of a ${category} repair guide for "${title}".
-Style: Clean technical illustration, similar to a repair manual. White background, minimal colors, clear arrows and labels pointing to relevant parts. Focus on hands doing the action if applicable. Professional repair manual style.`;
-      
-      console.log(`Generating image for step ${i + 1}...`);
-      
-      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp-image-generation:generateContent?key=${GEMINI_API_KEY}`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          contents: [
-            {
-              parts: [{ text: prompt }]
-            }
-          ],
-          generationConfig: {
-            responseModalities: ["TEXT", "IMAGE"]
-          }
-        }),
-      });
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error(`Image generation failed for step ${i + 1}:`, response.status, errorText);
-        stepImages.push("");
-        continue;
-      }
-
-      const data = await response.json();
-      const parts = data.candidates?.[0]?.content?.parts || [];
-      
-      // Find image part in response
-      let imageUrl = "";
-      for (const part of parts) {
-        if (part.inlineData?.mimeType?.startsWith("image/")) {
-          imageUrl = `data:${part.inlineData.mimeType};base64,${part.inlineData.data}`;
-          break;
-        }
-      }
-      
-      if (imageUrl) {
-        console.log(`Successfully generated image for step ${i + 1}`);
-        stepImages.push(imageUrl);
-      } else {
-        console.log(`No image returned for step ${i + 1}`);
-        stepImages.push("");
-      }
-    } catch (e) {
-      console.error(`Error generating image for step ${i + 1}:`, e);
-      stepImages.push("");
-    }
-  }
-  
-  // Fill remaining steps with empty strings
-  while (stepImages.length < steps.length) {
-    stepImages.push("");
-  }
-  
-  return stepImages;
-}
+/* Groq speaks the OpenAI chat-completions dialect. Llama 4 Scout reads images,
+ * which is what lets a photo of an error code or a wilting plant be diagnosed. */
+const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
+const DEFAULT_MODEL = "meta-llama/llama-4-scout-17b-16e-instruct";
 
 const systemPrompt = `You are Solve Anything, an expert AI assistant that helps with ANY question or problem. You can help with repairs, cooking, DIY projects, learning new skills, organization, and much more.
 
@@ -405,11 +334,12 @@ serve(async (req) => {
 
   try {
     const { image, description } = await req.json();
-    const GEMINI_API_KEY = Deno.env.get("GOOGLE_GEMINI_API_KEY");
+    const GROQ_API_KEY = Deno.env.get("GROQ_API_KEY");
+    const MODEL = Deno.env.get("GROQ_MODEL") || DEFAULT_MODEL;
     const FIRECRAWL_API_KEY = Deno.env.get("FIRECRAWL_API_KEY");
 
-    if (!GEMINI_API_KEY) {
-      throw new Error("GOOGLE_GEMINI_API_KEY is not configured");
+    if (!GROQ_API_KEY) {
+      throw new Error("GROQ_API_KEY is not configured");
     }
 
     if (!FIRECRAWL_API_KEY) {
@@ -418,58 +348,47 @@ serve(async (req) => {
 
     console.log("Processing diagnosis request:", { hasImage: !!image, description });
 
-    // Build the message parts for Gemini
+    // Build the user message parts (OpenAI content-part shape)
     const userParts: any[] = [];
     
     if (description) {
       userParts.push({
+        type: "text",
         text: `Problem description: ${description}`
       });
     }
     
-    if (image) {
-      // Extract base64 data and mime type from data URL
-      const matches = image.match(/^data:([^;]+);base64,(.+)$/);
-      if (matches) {
-        userParts.push({
-          inlineData: {
-            mimeType: matches[1],
-            data: matches[2]
-          }
-        });
-      }
+    if (image && /^data:[^;]+;base64,/.test(image)) {
+      userParts.push({
+        type: "image_url",
+        image_url: { url: image }
+      });
     }
 
     if (userParts.length === 0) {
       throw new Error("Please provide an image or description");
     }
 
-    // Call Google Gemini API directly
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`, {
+    const response = await fetch(GROQ_URL, {
       method: "POST",
       headers: {
+        "Authorization": `Bearer ${GROQ_API_KEY}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        contents: [
-          {
-            role: "user",
-            parts: [
-              { text: systemPrompt },
-              ...userParts
-            ]
-          }
+        model: MODEL,
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userParts },
         ],
-        generationConfig: {
-          temperature: 0.7,
-          maxOutputTokens: 8192
-        }
+        temperature: 0.7,
+        max_tokens: 8192,
       }),
     });
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.error("Gemini API error:", response.status, errorText);
+      console.error("Groq API error:", response.status, errorText);
       
       if (response.status === 429) {
         return new Response(
@@ -477,17 +396,17 @@ serve(async (req) => {
           { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
-      if (response.status === 403) {
+      if (response.status === 401 || response.status === 403) {
         return new Response(
           JSON.stringify({ error: "API key invalid or quota exceeded." }),
           { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
-      throw new Error(`Gemini API error: ${response.status}`);
+      throw new Error(`Groq API error: ${response.status}`);
     }
 
     const data = await response.json();
-    const content = data.candidates?.[0]?.content?.parts?.[0]?.text;
+    const content = data.choices?.[0]?.message?.content;
 
     if (!content) {
       throw new Error("No response from AI");
@@ -498,9 +417,12 @@ serve(async (req) => {
     // Parse the JSON response
     let diagnosis;
     try {
-      // Clean up potential markdown code blocks
+      // Strip code fences, then take the outermost object in case the model
+      // wrapped it in a sentence anyway.
       const cleanContent = content.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
-      diagnosis = JSON.parse(cleanContent);
+      const first = cleanContent.indexOf("{");
+      const last = cleanContent.lastIndexOf("}");
+      diagnosis = JSON.parse(first >= 0 && last > first ? cleanContent.slice(first, last + 1) : cleanContent);
     } catch (e) {
       console.error("Failed to parse AI response:", e);
       throw new Error("Failed to parse diagnosis response");
@@ -579,15 +501,10 @@ serve(async (req) => {
     const diagnosisTitle = diagnosis.title || "Unknown Issue";
     const diagnosisCategory = CATEGORIES.includes(diagnosis.category) ? diagnosis.category : "General";
     
-    // Generate step images in parallel with the result building
-    let stepImages: string[] = [];
-    try {
-      stepImages = await generateStepImages(steps, diagnosisTitle, diagnosisCategory, GEMINI_API_KEY);
-      console.log(`Generated ${stepImages.filter(img => img).length} step images`);
-    } catch (e) {
-      console.error("Error generating step images:", e);
-    }
-    
+    // Step illustrations used to come from a Gemini image model that has since
+    // been retired; the UI treats an empty entry as "no picture for this step".
+    const stepImages: string[] = steps.map(() => "");
+
     const result = {
       title: diagnosisTitle,
       confidence: Math.min(100, Math.max(0, parseInt(diagnosis.confidence) || 70)),
